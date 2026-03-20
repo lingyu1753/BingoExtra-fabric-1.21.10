@@ -1,0 +1,13 @@
+{
+  "criteria": {
+    "craft": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "bingoextra:looting_sword"
+      }
+    }
+  },
+  "rewards": {
+    "function": "bingoextra:limit/looting_sword"
+  }
+}

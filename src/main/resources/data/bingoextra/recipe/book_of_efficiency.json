@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "minecraft:paper",
+    "X": "minecraft:iron_pickaxe"
+  },
+  "pattern": [
+    "##",
+    "#X"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:enchanted_book",
+    "components": {
+        "minecraft:item_name": [{"translate":"item.bingoextra.book_of_efficiency", "color":"green"}],
+        "minecraft:stored_enchantments": {
+            "minecraft:efficiency": 1
+        }
+    }
+  }
+}

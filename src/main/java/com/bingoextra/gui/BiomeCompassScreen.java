@@ -1,0 +1,193 @@
+package com.bingoextra.gui;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+import com.bingoextra.BingoExtra;
+import com.bingoextra.item.BiomeCompassItem;
+import com.bingoextra.network.BiomeSearchPacket;
+import com.bingoextra.network.BiomeTeleportPacket;
+import com.bingoextra.sorting.IBiomeSorting;
+import com.bingoextra.sorting.NameBiomeSorting;
+import com.bingoextra.utils.BiomeUtils;
+import com.bingoextra.utils.CompassState;
+
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.world.World;
+import net.minecraft.world.biome.Biome;
+
+@Environment(EnvType.CLIENT)
+public class BiomeCompassScreen extends Screen {
+
+	public World world;
+	private PlayerEntity player;
+	private List<Biome> allowedBiomes;
+	private List<Biome> biomesMatchingSearch;
+	private ItemStack stack;
+	private BiomeCompassItem natureCompass;
+	private ButtonWidget startSearchButton;
+	private ButtonWidget teleportButton;
+	private ButtonWidget cancelButton;
+	private ButtonWidget sortByButton;
+	private TextFieldWidget searchTextField;
+	private BiomeSearchList selectionList;
+	private IBiomeSorting sortingCategory;
+
+	public BiomeCompassScreen(World world, PlayerEntity player, ItemStack stack, BiomeCompassItem natureCompass, List<Identifier> allowedBiomes) {
+		super(Text.translatable("string.bingoextra.selectBiome"));
+		this.world = world;
+		this.player = player;
+		this.stack = stack;
+		this.natureCompass = natureCompass;
+		this.allowedBiomes = new ArrayList<Biome>();
+		loadAllowedBiomes(allowedBiomes);
+
+		sortingCategory = new NameBiomeSorting();
+		biomesMatchingSearch = new ArrayList<Biome>(this.allowedBiomes);
+	}
+
+	@Override
+	public boolean mouseScrolled(double par1, double par2, double par3, double par4) {
+		return selectionList.mouseScrolled(par1, par2, par3, par4);
+	}
+
+	@Override
+	protected void init() {
+		clearChildren();
+		setupButtons();
+		setupTextFields();
+		if (selectionList == null) {
+			selectionList = new BiomeSearchList(this, client, width + 110, height - 40, 40, 45);
+		}
+		addDrawableChild(selectionList);
+	}
+
+	@Override
+	public void tick() {
+		teleportButton.active = natureCompass.getState(stack) == CompassState.FOUND;
+		
+		// Check if the sync packet has been received
+		if (allowedBiomes.size() != BingoExtra.allowedBiomes.size()) {
+			teleportButton.visible = BingoExtra.canTeleport;
+			remove(selectionList);
+			loadAllowedBiomes(BingoExtra.allowedBiomes);
+			biomesMatchingSearch = new ArrayList<Biome>(allowedBiomes);
+			selectionList = new BiomeSearchList(this, client, width + 110, height - 40, 40, 45);
+			addDrawableChild(selectionList);
+		}
+	}
+
+	@Override
+	public void render(DrawContext context, int mouseX, int mouseY, float partialTicks) {
+		super.render(context, mouseX, mouseY, partialTicks);
+		context.drawCenteredTextWithShadow(textRenderer, I18n.translate("string.bingoextra.selectBiome"), 65, 15, 0xffffffff);
+	}
+	
+	@Override
+	public boolean keyPressed(KeyInput input) {
+		boolean ret = super.keyPressed(input);
+		if (searchTextField.isFocused()) {
+			processSearchTerm();
+			return true;
+		}
+		return ret;
+	}
+
+	public void selectBiome(BiomeSearchEntry entry) {
+		boolean enable = entry != null;
+		startSearchButton.active = enable;
+	}
+
+	public void searchForBiome(Biome biome) {
+		ClientPlayNetworking.send(new BiomeSearchPacket(BiomeUtils.getIdentifierForBiome(world, biome), player.getBlockPos()));
+		client.setScreen(null);
+	}
+
+	public void teleport() {
+		ClientPlayNetworking.send(new BiomeTeleportPacket());
+		client.setScreen(null);
+	}
+
+	public IBiomeSorting getSortingCategory() {
+		return sortingCategory;
+	}
+
+	public void processSearchTerm() {
+		biomesMatchingSearch = new ArrayList<Biome>();
+		String searchTerm = searchTextField.getText().toLowerCase();
+		for (Biome biome : allowedBiomes) {
+			if (searchTerm.startsWith("$")) {
+				if (BiomeUtils.getBiomeTags(world, biome).toLowerCase().contains(searchTerm.substring(1))) {
+					biomesMatchingSearch.add(biome);
+				}
+			} else if (searchTerm.startsWith("@")) {
+				if (BiomeUtils.getBiomeSource(world, biome).toLowerCase().contains(searchTerm.substring(1))) {
+					biomesMatchingSearch.add(biome);
+				}
+			} else if (BiomeUtils.getBiomeNameForDisplay(world, biome).toLowerCase().contains(searchTerm)) {
+				biomesMatchingSearch.add(biome);
+			}
+		}
+		selectionList.refreshList();
+	}
+
+	public List<Biome> sortBiomes() {
+		final List<Biome> biomes = biomesMatchingSearch;
+		Collections.sort(biomes, new NameBiomeSorting());
+		Collections.sort(biomes, sortingCategory);
+
+		return biomes;
+	}
+
+	private void setupButtons() {
+		cancelButton = addDrawableChild(new BiomeCompassTransparentButton(10, height - 30, 110, 20, Text.translatable("gui.cancel"), (onPress) -> {
+			client.setScreen(null);
+		}));
+		sortByButton = addDrawableChild(new BiomeCompassTransparentButton(10, 65, 110, 20, Text.literal(I18n.translate("string.bingoextra.sortBy") + ": " + sortingCategory.getLocalizedName()), (onPress) -> {
+			sortingCategory = sortingCategory.next();
+			sortByButton.setMessage(Text.literal(I18n.translate("string.bingoextra.sortBy") + ": " + sortingCategory.getLocalizedName()));
+			selectionList.refreshList();
+		}));
+		startSearchButton = addDrawableChild(new BiomeCompassTransparentButton(10, 40, 110, 20, Text.translatable("string.bingoextra.startSearch"), (onPress) -> {
+			if (selectionList.hasSelection()) {
+				selectionList.getSelectedOrNull().searchForBiome();
+			}
+		}));
+		teleportButton = addDrawableChild(new BiomeCompassTransparentButton(width - 120, 10, 110, 20, Text.translatable("string.bingoextra.teleport"), (onPress) -> {
+			teleport();
+		}));
+
+		startSearchButton.active = false;
+
+		teleportButton.visible = BingoExtra.canTeleport;
+	}
+
+	private void setupTextFields() {
+		searchTextField = addDrawableChild(new BiomeCompassTransparentTextField(textRenderer, 130, 10, 140, 20, Text.translatable("string.bingoextra.search")));
+	}
+	
+	private void loadAllowedBiomes(List<Identifier> allowedBiomeIDs) {
+ 		this.allowedBiomes = new ArrayList<Biome>();
+ 		for (Identifier biomeID : allowedBiomeIDs) {
+ 			Optional<Biome> optionalBiome = BiomeUtils.getBiomeForIdentifier(world, biomeID);
+ 			if (optionalBiome.isPresent()) {
+ 				this.allowedBiomes.add(optionalBiome.get());
+ 			}
+ 		}
+ 	}
+
+}

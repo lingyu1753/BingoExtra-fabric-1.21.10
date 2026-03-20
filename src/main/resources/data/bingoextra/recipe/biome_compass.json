@@ -1,0 +1,17 @@
+{
+  "type": "crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SLS",
+    "LCL",
+    "SLS"
+  ],
+  "key": {
+    "S": "#minecraft:saplings",
+    "L": "#minecraft:logs",
+	  "C": "#bingoextra:compasses"
+  },
+  "result": {
+    "id": "bingoextra:biome_compass"
+  }
+}

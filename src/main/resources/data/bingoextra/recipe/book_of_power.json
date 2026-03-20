@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "minecraft:paper",
+    "X": "minecraft:bone",
+    "*": "minecraft:flint"
+  },
+  "pattern": [
+    "*  ",
+    " ##",
+    " #X"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:enchanted_book",
+    "components": {
+        "minecraft:item_name": [{"translate":"item.bingoextra.book_of_power", "color":"green"}],
+        "minecraft:stored_enchantments": {
+            "minecraft:power": 1
+        }
+    }
+  }
+}

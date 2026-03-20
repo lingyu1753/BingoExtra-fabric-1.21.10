@@ -1,0 +1,13 @@
+{
+  "criteria": {
+    "craft": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "bingoextra:world_pearl"
+      }
+    }
+  },
+  "rewards": {
+    "function": "bingoextra:limit/world_pearl"
+  }
+}

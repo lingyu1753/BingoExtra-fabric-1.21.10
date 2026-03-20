@@ -1,0 +1,137 @@
+package com.bingoextra.workers;
+
+import com.bingoextra.BingoExtra;
+import com.bingoextra.config.StructureCompassConfig;
+import com.bingoextra.item.StructureCompassItem;
+import com.bingoextra.item.ModItems;
+import com.bingoextra.utils.StructureUtils;
+import com.mojang.datafixers.util.Pair;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.structure.StructureStart;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.ChunkSectionPos;
+import net.minecraft.world.StructurePresence;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.world.gen.chunk.placement.StructurePlacement;
+import net.minecraft.world.gen.structure.Structure;
+
+import java.util.List;
+
+public abstract class StructureSearchWorker<T extends StructurePlacement> implements StructureWorldWorkerManager.IWorker {
+
+	protected String managerId;
+	protected ServerWorld level;
+	protected PlayerEntity player;
+	protected ItemStack stack;
+	protected BlockPos startPos;
+	protected BlockPos currentPos;
+	protected T placement;
+	protected List<Structure> structureSet;
+	protected int samples;
+	protected boolean finished;
+	protected int lastRadiusThreshold;
+
+	public StructureSearchWorker(ServerWorld level, PlayerEntity player, ItemStack stack, BlockPos startPos, T placement, List<Structure> structureSet, String managerId) {
+		this.level = level;
+		this.player = player;
+		this.stack = stack;
+		this.startPos = startPos;
+		this.structureSet = structureSet;
+		this.placement = placement;
+		this.managerId = managerId;
+		
+		currentPos = startPos;
+		samples = 0;
+		
+		finished = !level.getServer().getSaveProperties().getGeneratorOptions().shouldGenerateStructures();
+	}
+
+	public void start() {
+		if (!stack.isEmpty() && stack.getItem() == ModItems.STRUCTURE_COMPASS) {
+			if (StructureCompassConfig.maxRadius > 0) {
+				BingoExtra.LOGGER.info("StructureSearchWorkerManager " + managerId + ": " + getName() + " starting with " + (shouldLogRadius() ? StructureCompassConfig.maxRadius + " max radius, " : "") + StructureCompassConfig.maxSamples + " max samples");
+				StructureWorldWorkerManager.addWorker(this);
+			} else {
+				fail();
+			}
+		}
+	}
+
+	@Override
+	public boolean hasWork() {
+		return !finished && getRadius() < StructureCompassConfig.maxRadius && samples < StructureCompassConfig.maxSamples;
+	}
+
+	@Override
+	public boolean doWork() {
+		int radius = getRadius();
+		if (radius > 250 && radius / 250 > lastRadiusThreshold) {
+			if (!stack.isEmpty() && stack.getItem() == ModItems.STRUCTURE_COMPASS) {
+				((StructureCompassItem) stack.getItem()).setSearchRadius(stack, roundRadius(radius, 250));
+			}
+			lastRadiusThreshold = radius / 250;
+		}
+		return false;
+	}
+
+	protected Pair<BlockPos, Structure> getStructureGeneratingAt(ChunkPos chunkPos) {
+		for (Structure structure : structureSet) {
+			StructurePresence result = level.getStructureAccessor().getStructurePresence(chunkPos, structure, placement, false);
+			if (result != StructurePresence.START_NOT_PRESENT) {
+				if (result == StructurePresence.START_PRESENT) {
+					return Pair.of(placement.getLocatePos(chunkPos), structure);
+				}
+
+				Chunk chunk = level.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.STRUCTURE_STARTS);
+				StructureStart structureStart = level.getStructureAccessor().getStructureStart(ChunkSectionPos.from(chunk), structure, chunk);
+				if (structureStart != null && structureStart.hasChildren()) {
+					return Pair.of(placement.getLocatePos(structureStart.getPos()), structure);
+				}
+			}
+		}
+
+		return null;
+	}
+
+	protected void succeed(BlockPos pos, Structure structure) {
+		BingoExtra.LOGGER.info("StructureSearchWorkerManager " + managerId + ": " + getName() + " succeeded with " + (shouldLogRadius() ? getRadius() + " radius, " : "") + samples + " samples");
+		if (!stack.isEmpty() && stack.getItem() == ModItems.STRUCTURE_COMPASS) {
+			((StructureCompassItem) stack.getItem()).succeed(stack, StructureUtils.getIDForStructure(level, structure), pos.getX(), pos.getZ(), samples, StructureCompassConfig.displayCoordinates);
+		} else {
+			BingoExtra.LOGGER.error("StructureSearchWorkerManager " + managerId + ": " + getName() + " found invalid compass after successful search");
+		}
+		finished = true;
+	}
+
+	protected void fail() {
+		BingoExtra.LOGGER.info("StructureSearchWorkerManager " + managerId + ": " + getName() + " failed with " + (shouldLogRadius() ? getRadius() + " radius, " : "") + samples + " samples");
+		if (!stack.isEmpty() && stack.getItem() == ModItems.STRUCTURE_COMPASS) {
+			((StructureCompassItem) stack.getItem()).fail(stack, roundRadius(getRadius(), 250), samples);
+		} else {
+			BingoExtra.LOGGER.error("StructureSearchWorkerManager " + managerId + ": " + getName() + " found invalid compass after failed search");
+		}
+		finished = true;
+	}
+
+	public void stop() {
+		BingoExtra.LOGGER.info("StructureSearchWorkerManager " + managerId + ": " + getName() + " stopped with " + (shouldLogRadius() ? getRadius() + " radius, " : "") + samples + " samples");
+		finished = true;
+	}
+
+	protected int getRadius() {
+		return StructureUtils.getHorizontalDistanceToLocation(startPos, currentPos.getX(), currentPos.getZ());
+	}
+
+	protected int roundRadius(int radius, int roundTo) {
+		return ((int) radius / roundTo) * roundTo;
+	}
+	
+	protected abstract String getName();
+	
+	protected abstract boolean shouldLogRadius();
+
+}

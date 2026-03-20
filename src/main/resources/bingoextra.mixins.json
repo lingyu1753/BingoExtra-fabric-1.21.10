@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "package": "com.bingoextra.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BiomeCompassServerMixin",
+    "StructureCompassServerMixin"
+  ],
+  "client": [
+    "BiomeCompassHUDMixin",
+    "BiomeCompassHeldItemRendererMixin",
+    "BiomeCompassNumericPropertiesMixin",
+    "StructureCompassHUDMixin",
+    "StructureCompassHeldItemRendererMixin",
+    "StructureCompassNumericPropertiesMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

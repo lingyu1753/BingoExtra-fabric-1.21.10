@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "bingoextra",
+  "version": "${version}",
+
+  "name": "Bingo Extra",
+  "description": "Bingo Extra Mod",
+  "authors": [
+    "Ling_Yu175"
+  ],
+  "contact": {
+
+  },
+
+  "license": "CC BY-NC-SA 4.0",
+  "icon": "assets/bingoextra/icon.png",
+
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.bingoextra.BingoExtra"
+    ],
+    "client": [
+      "com.bingoextra.BingoExtraClient"
+    ]
+  },
+  "mixins": [
+    "bingoextra.mixins.json"
+  ],
+  "accessWidener" : "bingoextra.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.0.17.2",
+    "fabric-api": "*",
+    "minecraft": "~1.21.10",
+    "java": ">=21"
+  }
+}

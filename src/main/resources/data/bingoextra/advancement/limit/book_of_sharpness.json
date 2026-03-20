@@ -1,0 +1,13 @@
+{
+  "criteria": {
+    "craft": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "bingoextra:book_of_sharpness"
+      }
+    }
+  },
+  "rewards": {
+    "function": "bingoextra:limit/book_of_sharpness"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "minecraft:stick",
+    "X": "minecraft:diamond",
+    "*": "minecraft:iron_block"
+  },
+  "pattern": [
+    "X*X",
+    " # ",
+    " # "
+  ],
+  "result": {
+    "count": 1,
+    "id": "bingoextra:convenient_pickaxe",
+    "components": {
+      "minecraft:enchantments": {
+        "minecraft:efficiency": 1
+      }
+    }
+  }
+}

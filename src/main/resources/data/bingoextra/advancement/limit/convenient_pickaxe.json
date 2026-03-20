@@ -1,0 +1,13 @@
+{
+  "criteria": {
+    "craft": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "bingoextra:convenient_pickaxe"
+      }
+    }
+  },
+  "rewards": {
+    "function": "bingoextra:limit/convenient_pickaxe"
+  }
+}

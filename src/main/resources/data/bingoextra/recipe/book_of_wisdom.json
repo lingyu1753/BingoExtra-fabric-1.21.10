@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "minecraft:paper",
+    "X": "minecraft:fire_charge",
+    "*": "minecraft:ender_eye"
+  },
+  "pattern": [
+    "*  ",
+    " ##",
+    " #X"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:enchanted_book",
+    "components": {
+        "minecraft:item_name": [{"translate":"item.bingoextra.book_of_wisdom", "color":"green"}],
+        "minecraft:stored_enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:quick_charge": 2,
+            "minecraft:punch": 1,
+            "minecraft:sharpness": 3,
+            "minecraft:frost_walker": 2,
+            "minecraft:multishot": 1,
+            "minecraft:power": 2,
+            "minecraft:fire_aspect": 1
+        }
+    }
+  }
+}
